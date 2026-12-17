@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Новосибирск в вокселях — презентация проекта</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg-canvas: #1C1C1B;
+        --bg-surface: #1F1F1E;
+        --text-primary: #F2F2F0;
+        --text-secondary: #B8B8B5;
+        --text-muted: #7A7A76;
+        --text-dim: #5C5C59;
+        --border-hairline: rgba(255, 255, 255, 0.07);
+        --border-hover: rgba(255, 255, 255, 0.24);
+        --btn-primary-bg: #F2F2F0;
+        --btn-primary-text: #1C1C1B;
+        --gutter-x: clamp(20px, 3.6vw, 48px);
+        --font-serif: 'Newsreader', Georgia, serif;
+        --font-mono: 'IBM Plex Mono', monospace;
+        --ease-precision: cubic-bezier(0.22, 1, 0.36, 1);
+        --ease-micro: cubic-bezier(0.25, 0.1, 0.25, 1);
+      }
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; }
+      html {
+        background: var(--bg-canvas); color: var(--text-primary);
+        font-family: var(--font-mono); font-size: 13px; line-height: 1.65;
+        -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth;
+      }
+      body { background: var(--bg-canvas); color: var(--text-primary); overflow-x: hidden; }
+      a { color: inherit; text-decoration: none; }
+      button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+      .container { width: 100%; max-width: 1440px; margin: 0 auto; padding-left: var(--gutter-x); padding-right: var(--gutter-x); }
+      .section-divider { width: 100%; border-top: 1px solid var(--border-hairline); }
+      /* Header */
+      .site-header {
+        width: 100%; height: 68px; display: flex; align-items: center; justify-content: space-between;
+        padding: 0 var(--gutter-x); position: relative; z-index: 100;
+        transition: background-color 240ms var(--ease-micro), border-color 240ms var(--ease-micro), backdrop-filter 240ms var(--ease-micro);
+        border-bottom: 1px solid transparent;
+      }
+      .site-header.is-sticky {
+        position: fixed; top: 0; left: 0; right: 0; background: rgba(28, 28, 27, 0.86);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255,255,255,.05);
+      }
+      .header-spacer { height: 68px; display: none; }
+      .header-spacer.is-active { display: block; }
+      .brand-wordmark { font-family: var(--font-serif); font-size: 20px; font-weight: 400; letter-spacing: -.02em; line-height: 1; color: var(--text-primary); }
+      .site-nav { display: flex; align-items: center; gap: 28px; }
+      .nav-link { font-size: 12px; color: var(--text-muted); line-height: 1; transition: color 180ms var(--ease-micro); }
+      .nav-link:hover, .nav-link.is-active { color: var(--text-primary); }
+      /* Emblems and buttons */
+      .starburst-btn, .section-emblem { display: inline-flex; align-items: center; justify-content: flex-start; padding: 0; color: rgba(255,255,255,.25); transition: color 220ms var(--ease-micro), transform 400ms var(--ease-precision); }
+      .starburst-btn { width: 44px; height: 44px; }
+      .starburst-btn svg { width: 36px; height: 36px; transition: transform 450ms var(--ease-precision); }
+      .starburst-btn:hover, .section-emblem:hover { color: rgba(255,255,255,.7); }
+      .starburst-btn:hover svg { transform: rotate(90deg); }
+      .section-emblem { width: 32px; height: 32px; }
+      .section-emblem:hover { transform: rotate(45deg); }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; padding: 13px 32px;
+        font-size: 11px; font-weight: 500; line-height: 1; letter-spacing: .08em; text-transform: uppercase;
+        cursor: pointer; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease;
+      }
+      .btn:active { transform: scale(.98); }
+      .btn-secondary { background: transparent; color: var(--text-primary); border: 1px solid rgba(255,255,255,.22); }
+      .btn-secondary:hover { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.5); }
+      /* Hero */
+      .hero {
+        position: relative; width: 100%; min-height: 86vh; max-height: 920px; overflow: hidden;
+        background: #0B0D0C; display: flex; align-items: flex-end;
+      }
+      .hero-canvas-wrap { position: absolute; inset: 0; z-index: 0; cursor: grab; touch-action: pan-y; }
+      .hero-canvas-wrap:active { cursor: grabbing; }
+      .hero-map { position: absolute; inset: 0; overflow: hidden; }
+      .hero-map img { width: 100%; height: 100%; object-fit: cover; object-position: 58% 52%; display: block; }
+      .hero-scrim-left { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(12,14,13,.78) 0%, rgba(12,14,13,.3) 45%, transparent 78%); }
+      .hero-scrim-bottom { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(0deg, rgba(12,14,13,.9) 0%, transparent 38%); }
+      .hero-foreground { position: absolute; left: var(--gutter-x); bottom: clamp(40px, 6vh, 64px); z-index: 2; pointer-events: none; }
+      .hero-foreground button, .hero-caption-panel { pointer-events: auto; }
+      .hero-title { font-family: var(--font-serif); font-size: clamp(36px, 4.2vw, 56px); font-weight: 400; line-height: 1.06; letter-spacing: -.025em; }
+      .hero-title-line { display: block; overflow: hidden; }
+      .hero-title-line > span { display: block; }
+      .hero-emblem-wrap { margin-top: 16px; }
+      .hero-caption-panel {
+        margin-top: 14px; max-width: 420px; padding: 12px 14px; background: rgba(28,28,27,.92);
+        border: 1px solid rgba(255,255,255,.14); font-size: 11px; line-height: 1.5; color: var(--text-secondary);
+        display: none; align-items: flex-start; justify-content: space-between; gap: 12px;
+      }
+      .hero-caption-panel.is-open { display: flex; }
+      .hero-caption-close { font-size: 14px; line-height: 1; color: var(--text-muted); padding: 0 2px; }
+      .hero-scroll-cue { position: absolute; right: var(--gutter-x); bottom: clamp(40px, 6vh, 64px); z-index: 2; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,.65); transition: color 180ms var(--ease-micro); }
+      .hero-scroll-cue:hover { color: var(--text-primary); }
+      /* Shared layout */
+      .section-block { padding-top: 88px; padding-bottom: 88px; }
+      .section-heading { font-family: var(--font-serif); font-size: clamp(28px, 3vw, 40px); font-weight: 400; line-height: 1.15; letter-spacing: -.02em; }
+      .body-copy { font-size: 13px; line-height: 1.65; letter-spacing: -.01em; color: var(--text-secondary); }
+      .eyebrow { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 14px; }
+      .lab-grid { display: grid; grid-template-columns: 38% 62%; }
+      .lab-left { border-right: 1px solid var(--border-hairline); padding-right: clamp(32px, 4vw, 64px); display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; }
+      .lab-left-top { padding-top: 8px; }
+      .lab-left-top .section-heading { margin-top: 20px; }
+      .lab-left-bottom { margin-top: 64px; }
+      .lab-left-bottom .body-copy { max-width: 380px; }
+      .lab-left-bottom .btn { margin-top: 28px; }
+      .lab-expand-drawer, .item-drawer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--ease-precision); }
+      .lab-expand-drawer.is-open, .item-drawer.is-open, .paper-item.is-open .item-drawer { grid-template-rows: 1fr; }
+      .drawer-inner { overflow: hidden; }
+      .lab-expand-content { padding-top: 20px; max-width: 380px; font-size: 12px; line-height: 1.65; color: var(--text-muted); display: flex; flex-direction: column; gap: 12px; }
+      .lab-right { padding-left: clamp(32px, 4vw, 64px); display: flex; flex-direction: column; justify-content: space-between; gap: 44px; padding-top: 8px; padding-bottom: 12px; }
+      .pillar-row { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 32px; }
+      .pillar-title { font-family: var(--font-serif); font-size: clamp(19px, 1.8vw, 24px); font-weight: 400; line-height: 1.25; letter-spacing: -.015em; transition: transform 220ms var(--ease-micro); }
+      .pillar-desc { font-size: 13px; line-height: 1.65; color: var(--text-secondary); transition: color 220ms var(--ease-micro); }
+      .pillar-row:hover .pillar-title { transform: translateX(4px); }
+      .pillar-row:hover .pillar-desc { color: var(--text-primary); }
+      /* Paper/item lists */
+      .items-grid { display: grid; grid-template-columns: 24% 76%; }
+      .items-left { border-right: 1px solid var(--border-hairline); padding-right: clamp(24px, 3vw, 48px); display: flex; flex-direction: column; justify-content: space-between; }
+      .items-left .body-copy { max-width: 290px; margin-top: 32px; }
+      .items-right { padding-left: clamp(32px, 4vw, 64px); }
+      .paper-item { display: block; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,.05); cursor: pointer; }
+      .paper-item:first-child { padding-top: 0; }
+      .paper-item:last-child { border-bottom: none; padding-bottom: 0; }
+      .paper-row { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: start; }
+      .paper-title { font-family: var(--font-serif); font-size: 17px; font-weight: 400; line-height: 1.35; letter-spacing: -.01em; transition: transform 220ms var(--ease-micro), color 220ms var(--ease-micro); }
+      .paper-item:hover .paper-title { transform: translateX(4px); color: #fff; }
+      .paper-abstract { margin-top: 8px; font-size: 12px; line-height: 1.6; color: var(--text-secondary); max-width: 700px; }
+      .paper-badges { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+      .venue-badge { padding: 3px 7px; border: 1px solid rgba(255,255,255,.12); font-size: 10px; line-height: 1.2; letter-spacing: .04em; color: #8A8A86; display: inline-flex; align-items: center; transition: border-color 180ms var(--ease-micro), color 180ms var(--ease-micro); }
+      .paper-item:hover .venue-badge { border-color: rgba(255,255,255,.28); color: var(--text-primary); }
+      .paper-meta { text-align: right; font-size: 11px; line-height: 1.5; color: var(--text-muted); white-space: nowrap; }
+      .item-drawer-content { margin-top: 14px; padding: 14px 16px; background: var(--bg-surface); border: 1px solid var(--border-hairline); font-size: 11px; line-height: 1.6; color: var(--text-secondary); }
+      .item-drawer-content ul { margin: 0; padding-left: 16px; }
+      .item-drawer-content li { margin-bottom: 5px; }
+      .item-drawer-content li:last-child { margin-bottom: 0; }
+      .house-model { margin: 18px 0 4px; border: 1px solid var(--border-hairline); background: #161816; padding: 8px; }
+      .house-model img { width: 100%; height: auto; display: block; }
+      .house-model-caption { display: flex; justify-content: space-between; gap: 12px; font-size: 10px; letter-spacing: .06em; color: var(--text-dim); padding: 6px 2px 0; }
+      .section-shot { margin: 0; border: 1px solid var(--border-hairline); background: #161816; padding: 6px; }
+      .section-shot img { width: 100%; display: block; }
+      .section-shot figcaption { display: flex; justify-content: space-between; gap: 12px; font-size: 10px; letter-spacing: .06em; color: var(--text-dim); padding: 6px 2px 0; }
+      .scheme { width: 100%; border: 1px solid var(--border-hairline); background: #1A1A19; padding: 14px; }
+      .scheme svg { width: 100%; height: auto; display: block; }
+      /* Pipeline */
+      .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1px solid var(--border-hairline); }
+      .pipeline-step { padding: 20px 18px; border-right: 1px solid var(--border-hairline); min-height: 150px; display: flex; flex-direction: column; gap: 10px; transition: background 200ms var(--ease-micro); }
+      .pipeline-step:last-child { border-right: none; }
+      .pipeline-step:hover { background: rgba(255,255,255,.025); }
+      .step-num { font-size: 10px; color: var(--text-dim); letter-spacing: .1em; }
+      .step-title { font-family: var(--font-serif); font-size: 17px; line-height: 1.25; }
+      .step-desc { font-size: 11px; line-height: 1.6; color: var(--text-muted); }
+      .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 36px; }
+      .metric-label { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+      .metric-value { font-family: var(--font-serif); font-size: clamp(24px, 2.6vw, 34px); line-height: 1.1; margin-top: 6px; }
+      .metric-note { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+      /* Footer */
+      .site-footer { padding: 36px var(--gutter-x) 44px; max-width: 1440px; margin: 0 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+      .footer-left { display: flex; align-items: center; gap: 14px; }
+      .footer-wordmark { font-family: var(--font-serif); font-size: 20px; letter-spacing: -.02em; line-height: 1; }
+      .footer-copy { font-size: 11px; color: var(--text-muted); }
+      .footer-right { display: flex; gap: 24px; }
+      .footer-link { font-size: 11px; color: #8A8A86; transition: color 180ms var(--ease-micro); }
+      .footer-link:hover { color: var(--text-primary); }
+      /* Motion */
+      @media (prefers-reduced-motion: no-preference) {
+        @keyframes heroSettle { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: scale(1); } }
+        @keyframes navEnter { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes lineRise { from { transform: translateY(105%); } to { transform: translateY(0); } }
+        @keyframes emblemEnter { from { opacity: 0; transform: rotate(-30deg); } to { opacity: 1; transform: rotate(0); } }
+        @keyframes cueFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes cueBreathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+        .hero-map { animation: heroSettle 1100ms var(--ease-precision) both; }
+        .site-header { animation: navEnter 470ms var(--ease-precision) 80ms both; }
+        .hero-title-line:nth-child(1)>span { animation: lineRise 660ms var(--ease-precision) 160ms both; }
+        .hero-title-line:nth-child(2)>span { animation: lineRise 660ms var(--ease-precision) 250ms both; }
+        .hero-emblem-wrap { animation: emblemEnter 460ms var(--ease-precision) 360ms both; }
+        .hero-scroll-cue { animation: cueFade 400ms var(--ease-precision) 520ms both, cueBreathe 3.2s ease-in-out 920ms infinite; }
+        .reveal-item { transition: opacity 650ms var(--ease-precision), transform 650ms var(--ease-precision); }
+        .reveal-item.will-reveal { opacity: 0; transform: translateY(18px); }
+        .reveal-item.will-reveal.is-revealed { opacity: 1; transform: translateY(0); }
+      }
+      /* Responsive */
+      @media (max-width: 1023px) {
+        .lab-grid { grid-template-columns: 44% 56%; }
+        .items-grid { grid-template-columns: 32% 68%; }
+        .pipeline { grid-template-columns: repeat(2, 1fr); }
+        .pipeline-step:nth-child(2) { border-right: none; }
+        .pipeline-step:nth-child(-n+3) { border-bottom: 1px solid var(--border-hairline); }
+        .metrics { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 767px) {
+        .section-block { padding-top: 56px; padding-bottom: 56px; }
+        .hero { min-height: 520px; height: 72vh; }
+        .lab-grid, .items-grid { grid-template-columns: 1fr; }
+        .lab-left, .items-left { border-right: none; padding-right: 0; padding-bottom: 36px; border-bottom: 1px solid var(--border-hairline); }
+        .lab-right, .items-right { padding-left: 0; padding-top: 36px; }
+        .pillar-row, .paper-row { grid-template-columns: 1fr; gap: 10px; }
+        .paper-meta { text-align: left; display: flex; gap: 14px; }
+        .pipeline { grid-template-columns: 1fr; }
+        .pipeline-step { border-right: none; border-bottom: 1px solid var(--border-hairline); }
+        .site-footer { flex-direction: column; align-items: flex-start; gap: 20px; }
+        .site-nav { gap: 14px; }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <header class="site-header" id="site-header">
+      <a href="#top" class="brand-wordmark">Новосибирск</a>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="#top" class="nav-link is-active" data-nav="top">Главная</a>
+        <a href="#pipeline" class="nav-link" data-nav="pipeline">Из OSM</a>
+        <a href="#buildings" class="nav-link" data-nav="buildings">Здания</a>
+        <a href="#presets" class="nav-link" data-nav="presets">Пресеты</a>
+        <a href="#render" class="nav-link" data-nav="render">Рендер</a>
+      </nav>
+    </header>
+    <div class="header-spacer" id="header-spacer"></div>
+    <main>
+      <!-- HERO -->
+      <section class="hero" aria-label="Город в вокселях">
+        <div class="hero-map" aria-hidden="true">
+          <img src="presentation-hero.jpg" alt="Ночной вид центра Новосибирска в воксельном рендере">
+        </div>
+        <div class="hero-scrim-left"></div>
+        <div class="hero-scrim-bottom"></div>
+        <div class="hero-foreground">
+          <h1 class="hero-title">
+            <span class="hero-title-line"><span>Город</span></span>
+            <span class="hero-title-line"><span>в вокселях</span></span>
+          </h1>
+          <div class="hero-emblem-wrap">
+            <button type="button" class="starburst-btn" id="hero-emblem-btn" aria-expanded="false" aria-controls="hero-caption" aria-label="Метаданные модели">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="square" aria-hidden="true">
+                <line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
+                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="4.93" y1="19.07" x2="19.07" y2="4.93"/>
+              </svg>
+            </button>
+            <div class="hero-caption-panel" id="hero-caption" role="region" aria-label="Метаданные модели">
+              <span>2100 × 2400 м · 1 м на воксель · OSM + Copernicus DEM · фрагмент рендера</span>
+              <button type="button" class="hero-caption-close" id="hero-caption-close" aria-label="Закрыть">&times;</button>
+            </div>
+          </div>
+        </div>
+        <a href="#about" class="hero-scroll-cue" aria-label="К разделу о проекте">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" aria-hidden="true">
+            <line x1="12" y1="4" x2="12" y2="19"/><polyline points="6 14 12 20 18 14"/>
+          </svg>
+        </a>
+      </section>
+
+      <!-- ABOUT -->
+      <div class="section-divider"></div>
+      <section id="about" class="section-block container">
+        <div class="lab-grid">
+          <div class="lab-left reveal-item">
+            <div class="lab-left-top">
+              <svg class="section-emblem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="square" aria-hidden="true">
+                <line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
+                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="4.93" y1="19.07" x2="19.07" y2="4.93"/>
+              </svg>
+              <p class="eyebrow" style="margin-top:20px">01 / О проекте</p>
+              <h2 class="section-heading">Диорама центра Новосибирска</h2>
+            </div>
+            <div class="lab-left-bottom">
+              <p class="body-copy">Воксельная карта центра города, собранная из OpenStreetMap и данных аэросъёмки. Каждое здание, дерево, фонарь и машина — это не текстура, а настоящие кубики в трёхмерном объёме. Проект открывается прямо в браузере одним файлом.</p>
+              <button type="button" class="btn btn-secondary" id="about-more" aria-expanded="false" aria-controls="about-drawer">ПОДРОБНЕЕ</button>
+              <div class="lab-expand-drawer" id="about-drawer">
+                <div class="drawer-inner">
+                  <div class="lab-expand-content">
+                    <p>Объём собирается офлайн из OSM-контуров и рельефа Copernicus DEM (30 м), затем нарезается на тайлы и загружается в браузер по мере необходимости. Всё, что движется — машины, трамваи, люди — живёт в отдельной симуляции и отбрасывает тени во вторую карту теней.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lab-right">
+            <figure class="section-shot reveal-item">
+              <img src="presentation-day.jpg" alt="Дневной вид центра Новосибирска">
+              <figcaption><span>СЦЕНА / ДЕНЬ</span><span>фрагмент рендера</span></figcaption>
+            </figure>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Территория</h3>
+              <p class="pillar-desc">2100 × 2400 метров центра: от Обской набережной до окраин исторической застройки, включая площадь Ленина, Театральный сквер и главные улицы.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Разрешение</h3>
+              <p class="pillar-desc">Одна ячейка — один метр. Высота тоже в метрах: крыши, карнизы, этажи и даже снежные шапки имеют реальную толщину.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PIPELINE -->
+      <div class="section-divider"></div>
+      <section id="pipeline" class="section-block container">
+        <div class="items-grid">
+          <div class="items-left reveal-item">
+            <p class="eyebrow">02 / Генерация из OSM</p>
+            <h2 class="section-heading">Как строится модель</h2>
+            <p class="body-copy">OpenStreetMap даёт не «картинку», а структуру: контуры зданий, части фасадов, этажи, материалы, дороги и деревья. Ниже — путь от тега до кубика.</p>
+          </div>
+          <div class="items-right">
+            <div class="scheme reveal-item">
+              <svg viewBox="0 0 620 104" role="img" aria-label="Схема слияния данных в воксельный объём">
+                <g fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1">
+                  <rect x="1" y="18" width="120" height="26"/><rect x="1" y="60" width="120" height="26"/>
+                  <rect x="190" y="33" width="126" height="38"/><rect x="372" y="33" width="104" height="38"/><rect x="532" y="33" width="86" height="38"/>
+                  <path d="M121 31 H155 V52 H190"/><path d="M121 73 H155 V52"/>
+                  <path d="M316 52 H372"/><path d="M476 52 H532"/>
+                  <path d="M155 52 l-5 -3 m5 3 l-5 3 M344 52 l-5 -3 m5 3 l-5 3 M504 52 l-5 -3 m5 3 l-5 3"/>
+                </g>
+                <g font-family="IBM Plex Mono, monospace" font-size="10" fill="#B8B8B5">
+                  <text x="9" y="35">OSM / контуры</text><text x="9" y="77">DEM / земля</text>
+                  <text x="205" y="56" fill="#F2F2F0">voxelize.py</text><text x="384" y="56">тайлы 1 м</text><text x="542" y="56">WebGL</text>
+                </g>
+              </svg>
+            </div>
+            <div class="pipeline reveal-item">
+              <div class="pipeline-step">
+                <span class="step-num">01 / ИСТОЧНИК</span>
+                <h3 class="step-title">OSM</h3>
+                <p class="step-desc">Свежий PBF-экстракт Сибири (24.11.2026), нарезанный по AOI в JSON с геометрией и тегами.</p>
+              </div>
+              <div class="pipeline-step">
+                <span class="step-num">02 / ФУЗИЯ</span>
+                <h3 class="step-title">Рельеф DEM</h3>
+                <p class="step-desc">Copernicus DEM (30 м) — основа земли и площадок под здания. Высоты зданий и цвета — из OSM-тегов и палитр. Ортофото для этого города нет.</p>
+              </div>
+              <div class="pipeline-step">
+                <span class="step-num">03 / ОБЪЁМ</span>
+                <h3 class="step-title">voxelize.py</h3>
+                <p class="step-desc">Земля, здания, дороги, деревья, фонари и краны собираются в vol[z, row, col].</p>
+              </div>
+              <div class="pipeline-step">
+                <span class="step-num">04 / ТАЙЛЫ</span>
+                <h3 class="step-title">tiles.py</h3>
+                <p class="step-desc">Узлы 128×128 с апроном: прогоны (z0, len, palette), уровень земли и отдельный слой листвы.</p>
+              </div>
+              <div class="pipeline-step">
+                <span class="step-num">05 / БРАУЗЕР</span>
+                <h3 class="step-title">WebGL</h3>
+                <p class="step-desc">Воркеры greedily мешат тайлы, потоковая загрузка держит бюджет треугольников.</p>
+              </div>
+            </div>
+            <div class="metrics reveal-item">
+              <div><p class="metric-label">Контуры зданий</p><p class="metric-value">1,1 млн</p><p class="metric-note">ячеек в объёме</p></div>
+              <div><p class="metric-label">Деревья</p><p class="metric-value">~3,2 тыс.</p><p class="metric-note">парк + улицы + роща</p></div>
+              <div><p class="metric-label">Окна</p><p class="metric-value">5–20%</p><p class="metric-note">горящих на здание</p></div>
+              <div><p class="metric-label">Снег</p><p class="metric-value">32 760</p><p class="metric-note">частиц в метель</p></div>
+            </div>
+            <article class="paper-item reveal-item" tabindex="0" role="button" aria-expanded="false">
+              <div class="paper-row">
+                <div>
+                  <h3 class="paper-title">Что именно берётся из OSM</h3>
+                  <p class="paper-abstract">Контуры и building:part, высоты и building:levels, building:colour и roof:material, дорожные покрытия, разметка, трамвайные пути, natural=tree, highway=street_lamp, остановки и фонтаны.</p>
+                  <div class="paper-badges"><span class="venue-badge">building</span><span class="venue-badge">highway</span><span class="venue-badge">landuse</span></div>
+                </div>
+                <div class="paper-meta"><div>слой 01</div><div>geometry</div></div>
+              </div>
+              <div class="item-drawer"><div class="drawer-inner"><div class="item-drawer-content">OSM-теги задают форму и материал; если DEM не даёт высоту здания, она берётся из building:levels × 3,2 м. Для двух десятков объектов заданы вручную уточнённые этажи — например, 12-этажный дом и 7-этажный корпус у сквера.</div></div></div>
+            </article>
+            <article class="paper-item reveal-item" tabindex="0" role="button" aria-expanded="false">
+              <div class="paper-row">
+                <div>
+                  <h3 class="paper-title">Курированные правки</h3>
+                  <p class="paper-abstract">Ручные модели для оперы, музея, кинотеатра «Победа», часовни, собора Александра Невского, стоквартирного дома и филармонии; особые цвета для мэрии и Госбанка.</p>
+                  <div class="paper-badges"><span class="venue-badge">research.md</span><span class="venue-badge">visual_ref.md</span></div>
+                </div>
+                <div class="paper-meta"><div>слой 03</div><div>curation</div></div>
+              </div>
+              <div class="item-drawer"><div class="drawer-inner"><div class="item-drawer-content">Курированные модели строятся поверх OSM-контура: volume под контуром вырезается и заменяется набором примитивов (корпус, колонны, купола, козырьки). Остальной город остаётся процедурным.</div></div></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- BUILDINGS -->
+      <div class="section-divider"></div>
+      <section id="buildings" class="section-block container">
+        <div class="items-grid">
+          <div class="items-left reveal-item">
+            <p class="eyebrow">03 / Типы зданий</p>
+            <h2 class="section-heading">Типы застройки</h2>
+            <p class="body-copy">Здание — это не один цвет: материал определяет, как шейдер рисует окна, карнизы и отражения. Ниже — основные типы застройки и их «правила».</p>
+          </div>
+          <div class="items-right">
+            <article class="paper-item reveal-item" tabindex="0" role="button" aria-expanded="false">
+              <div class="paper-row">
+                <div>
+                  <h3 class="paper-title">Типовой жилой дом</h3>
+                  <p class="paper-abstract">Генерация идёт по типовым домам: контур OSM и теги этажности определяют серию, а фасад собирается из повторяющихся секций. Материал M_WALL даёт сетку окон — один проём на два вокселя по фасаду и каждые три этажа по высоте; цвета берутся из палитры WALL_DEFAULTS с редким «тихим» отклонением.</p>
+                  <div class="paper-badges"><span class="venue-badge">M_WALL</span><span class="venue-badge">типовая секция</span><span class="venue-badge">5 этажей</span></div>
+                </div>
+                <div class="paper-meta"><div>тип 01</div><div>residential</div></div>
+              </div>
+              <div class="house-model" id="house-model">
+                <img src="presentation-house.jpg" alt="Типовой пятиэтажный жилой дом в воксельном рендере">
+                <div class="house-model-caption"><span>TYPE / 5 FLOORS / 1 M VOXEL</span><span>фрагмент рендера</span></div>
+              </div>
+              <div class="item-drawer"><div class="drawer-inner"><div class="item-drawer-content"><ul><li>Крыша плоская, цвет берётся из OSM-тега roof:colour или нейтральной палитры и слегка обесцвечивается; у части зданий — плавный сдвиг оттенка.</li><li>Окна процедурные, не настоящие проёмы: для каждого дома своя «привычка» горения от хеша позиции.</li><li>Первый этаж может получить витрины с отдельным порогом включения.</li></ul></div></div></div>
+            </article>
+            <article class="paper-item reveal-item" tabindex="0" role="button" aria-expanded="false">
+              <div class="paper-row">
+                <div>
+                  <h3 class="paper-title">Исторический центр · M_TENEMENT</h3>
+                  <p class="paper-abstract">Кирпичная кладка и высокие узкие окна: другая сетка — один проём на три ячейки, два этажа из четырёх. Так читается старая застройка с её ритмом карнизов.</p>
+                  <div class="paper-badges"><span class="venue-badge">M_TENEMENT</span><span class="venue-badge">кладка</span></div>
+                </div>
+                <div class="paper-meta"><div>тип 02</div><div>historic</div></div>
+              </div>
+              <div class="item-drawer"><div class="drawer-inner"><div class="item-drawer-content">Крыши выравниваются по медиане высот, чтобы убрать шум 30-метрового DEM; там, где OSM задаёт скатную форму, она строится по правилам. Силуэт получается чистым, без лестницы из 1-метровых террас.</div></div></div>
+            </article>
+            <article class="paper-item reveal-item" tabindex="0" role="button" aria-expanded="false">
+              <div class="paper-row">
+                <div>
+                  <h3 class="paper-title">Достопримечательности</h3>
+                  <p class="paper-abstract">Сглаженный камень без офисной сетки окон: полосы руста, редкие глубокие проёмы. Используется для оперы, музея, Госбанка и других курированных зданий.</p>
+                  <div class="paper-badges"><span class="venue-badge">M_CLASSIC</span><span class="venue-badge">no grid</span></div>
+                </div>
+                <div class="paper-meta"><div>тип 03</div><div>landmark</div></div>
+              </div>
+              <div class="item-drawer"><div class="drawer-inner"><div class="item-drawer-content">Уникальные детали — часы, портик, купола, шпили — добавляются отдельной моделью. Например, у собора Александра Невского красный кирпич, золотые купола и серый шатёр колокольни; у стоквартирного дома — пять этажей крупных окон.</div></div></div>
+            </article>
+            <article class="paper-item reveal-item" tabindex="0" role="button" aria-expanded="false">
+              <div class="paper-row">
+                <div>
+                  <h3 class="paper-title">Офисы и стекло · M_GLASS / M_CONCRETE</h3>
+                  <p class="paper-abstract">M_CONCRETE оставляет окна только на нижних этажах — это цоколи и общественные здания. M_GLASS даёт сплошную светящуюся стену с горизонтальным поясом каждые четыре этажа и френелевским отражением неба.</p>
+                  <div class="paper-badges"><span class="venue-badge">M_GLASS</span><span class="venue-badge">M_CONCRETE</span></div>
+                </div>
+                <div class="paper-meta"><div>тип 04</div><div>office</div></div>
+              </div>
+              <div class="house-model" id="glass-model">
+                <img src="presentation-glass.jpg" alt="Стеклянные офисные башни в воксельном рендере">
+                <div class="house-model-caption"><span>M_GLASS / OFFICE</span><span>фрагмент рендера</span></div>
+              </div>
+              <div class="item-drawer"><div class="drawer-inner"><div class="item-drawer-content">Башни отражают небо: цвет отражения зависит от угла зрения и высоты, на закате подмешивается тёплый оттенок. Крупные квадратные окна в тёмной рамке выделены в отдельный материал: пять этажей по 6 м, проём 4×4.</div></div></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- WINDOWS & NIGHT -->
+      <div class="section-divider"></div>
+      <section id="windows" class="section-block container">
+        <div class="lab-grid">
+          <div class="lab-left reveal-item">
+            <div class="lab-left-top">
+              <svg class="section-emblem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="square" aria-hidden="true">
+                <line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
+                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="4.93" y1="19.07" x2="19.07" y2="4.93"/>
+              </svg>
+              <p class="eyebrow" style="margin-top:20px">04 / Окна и ночь</p>
+              <h2 class="section-heading">Освещение и окна</h2>
+            </div>
+            <div class="lab-left-bottom">
+              <p class="body-copy">Ни один дом не горит целиком и не стоит чёрным: доля светящихся окон вычисляется из позиции здания и меняется в течение вечера. Ночью включаются фонари, витрины, фары и светофоры.</p>
+              <button type="button" class="btn btn-secondary" id="nights-more" aria-expanded="false" aria-controls="nights-drawer">ПОДРОБНЕЕ</button>
+              <div class="lab-expand-drawer" id="nights-drawer"><div class="drawer-inner"><div class="lab-expand-content">
+                <p>Базовая доля — от 5 до 20% окон на здание (хеш ячейки 18 м). С 19:00 до полуночи часть комнат гаснет, к полуночи остаётся около половины, после — набор зафиксирован. У витрин первый этаж включён выборочно.</p>
+                <p>Зимняя ночь светлее обычной; при снеге — ещё светлее. В новогоднем режиме добавляются гирлянды, ёлки в парках и фейерверки.</p>
+              </div></div></div>
+            </div>
+          </div>
+          <div class="lab-right">
+            <figure class="section-shot reveal-item">
+              <img src="presentation-night.jpg" alt="Ночная сцена с горящими окнами и фонарями">
+              <figcaption><span>СЦЕНА / НОЧЬ</span><span>фрагмент рендера</span></figcaption>
+            </figure>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Свет и тени</h3>
+              <p class="pillar-desc">Солнце рисует статичную карту теней 8192², движущиеся объекты — вторую. Ночью включается лунный ambient, чтобы фасады не теряли цвет.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Сезоны</h3>
+              <p class="pillar-desc">Листва меняет оттенок и опадает; зимой крыши получают полупрозрачные snow caps на половине ячеек, а землю покрывает снег.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Жизнь на улицах</h3>
+              <p class="pillar-desc">Машины, трамваи, пешеходы и велосипеды движутся по реальным OSM-сетям.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRESETS -->
+      <div class="section-divider"></div>
+      <section id="presets" class="section-block container">
+        <div class="items-grid">
+          <div class="items-left reveal-item">
+            <p class="eyebrow">05 / Пресеты</p>
+            <h2 class="section-heading">Сцены и настройки</h2>
+            <p class="body-copy">Сезон, время суток и погода — независимые переключатели. Их можно комбинировать: синий час со снегом, ночь без снега, дождь летом.</p>
+            <figure class="section-shot reveal-item" style="margin-top:32px">
+              <img src="presentation-ui.jpg" alt="Интерфейс с пресетами времени, сезона и погоды">
+              <figcaption><span>ИНТЕРФЕЙС</span><span>пресеты сцены</span></figcaption>
+            </figure>
+          </div>
+          <div class="items-right">
+            <article class="paper-item reveal-item" tabindex="0" role="button" aria-expanded="false">
+              <div class="paper-row">
+                <div><h3 class="paper-title">Время суток</h3>
+                  <p class="paper-abstract">Утро, полдень, золотой час, синий час (солнце на −3,5°) и ночь. Каждый пресет пересчитывает положение солнца и цвет неба, а вместе с ними — тени и освещение окон.</p>
+                  <div class="paper-badges"><span class="venue-badge">утро</span><span class="venue-badge">полдень</span><span class="venue-badge">золотой час</span><span class="venue-badge">синий час</span><span class="venue-badge">ночь</span></div>
+                </div>
+                <div class="paper-meta"><div>пресеты 01</div><div>time</div></div>
+              </div>
+              <div class="item-drawer"><div class="drawer-inner"><div class="item-drawer-content">Время берётся из астрономических формул для даты и широты Новосибирска, а не из фиксированных часов. Поэтому летний синий час наступает позже зимнего.</div></div></div>
+            </article>
+            <article class="paper-item reveal-item" tabindex="0" role="button" aria-expanded="false">
+              <div class="paper-row">
+                <div><h3 class="paper-title">Сезоны и погода</h3>
+                  <p class="paper-abstract">Зима, весна, лето, осень и «сегодня»; погода — ясно, облачно, дождь, снег, туман. Снегопад — 32 760 частиц; дождь и туман меняют дальность видимости.</p>
+                  <div class="paper-badges"><span class="venue-badge">зима</span><span class="venue-badge">весна</span><span class="venue-badge">лето</span><span class="venue-badge">осень</span><span class="venue-badge">снег</span></div>
+                </div>
+                <div class="paper-meta"><div>пресеты 02</div><div>weather</div></div>
+              </div>
+              <div class="item-drawer"><div class="drawer-inner"><div class="item-drawer-content">Смена времени суток сохраняет выбранную погоду, поэтому «синий час + снег» и «ночь + снег» работают как отдельные сцены. Кнопка «Новый год» задаёт 31 декабря, 17:30, снег и декорации; выбор другого настроения сбрасывает её.</div></div></div>
+            </article>
+            <article class="paper-item reveal-item" tabindex="0" role="button" aria-expanded="false">
+              <div class="paper-row">
+                <div><h3 class="paper-title">Новый год</h3>
+                  <p class="paper-abstract">Гирлянды на крышах и вдоль улиц, ёлка в каждом парке, маленькие снеговики, три слоя фейерверка над площадью Ленина и парками.</p>
+                  <div class="paper-badges"><span class="venue-badge">festive</span><span class="venue-badge">fireworks</span></div>
+                </div>
+                <div class="paper-meta"><div>пресеты 03</div><div>new year</div></div>
+              </div>
+              <div class="item-drawer"><div class="drawer-inner"><div class="item-drawer-content">Праздничный режим увеличивает дальность тумана на 30%, чтобы снежный город читался целиком. Обычный туман — на 15% дальше, чем базовый.</div></div></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- RENDER -->
+      <div class="section-divider"></div>
+      <section id="render" class="section-block container">
+        <div class="lab-grid">
+          <div class="lab-left reveal-item">
+            <div class="lab-left-top">
+              <svg class="section-emblem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="square" aria-hidden="true">
+                <line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
+                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="4.93" y1="19.07" x2="19.07" y2="4.93"/>
+              </svg>
+              <p class="eyebrow" style="margin-top:20px">06 / Рендер</p>
+              <h2 class="section-heading">Рендер и производительность</h2>
+            </div>
+            <div class="lab-left-bottom">
+              <p class="body-copy">Город загружается кусками и мешится в фоновых потоках. Один и тот же объём можно смотреть с высоты или гулять по улицам — детализация остаётся метровой.</p>
+              <button type="button" class="btn btn-secondary" id="render-more" aria-expanded="false" aria-controls="render-drawer">ПОДРОБНЕЕ</button>
+              <div class="lab-expand-drawer" id="render-drawer"><div class="drawer-inner"><div class="lab-expand-content">
+                <p>Город всегда рисуется в метровом разрешении — серых заглушек и грубого уровня детализации нет. 323 тайла по 128×128 клеток метрового уровня приходят по приоритету: сначала рельеф и достопримечательности, затем всё видимое в кадре и ближайшее к камере.</p>
+                <p>Мешинг идёт в пуле воркеров: соседние грани сливаются в крупные квады, затенение углов запекается прямо в вершины. На телефоне число треугольников ограничено 0,75 млн, на десктоге потолка нет.</p>
+                <p>Ползунок качества меняет только размер внутреннего кадра (0,75–1× и до 2× на плотных экранах), а не детализацию модели. Пост-обработка: MSAA×4 и SMAA ULTRA, контактное AO ближе 520 м, bloom по ярким окнам, tilt-shift по глубине выше 25 м, нейтральный тонмаппинг и мягкая цветокоррекция.</p>
+              </div></div></div>
+            </div>
+          </div>
+          <div class="lab-right">
+            <div class="scheme reveal-item">
+              <svg viewBox="0 0 620 78" role="img" aria-label="Схема рендеринга от тайлов до кадра">
+                <g fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1">
+                  <rect x="1" y="18" width="112" height="40"/><rect x="140" y="18" width="112" height="40"/><rect x="279" y="18" width="112" height="40"/><rect x="418" y="18" width="90" height="40"/><rect x="535" y="18" width="84" height="40"/>
+                  <path d="M113 38 H140 M252 38 H279 M391 38 H418 M508 38 H535"/>
+                  <path d="M135 38 l-5 -3 m5 3 l-5 3 M274 38 l-5 -3 m5 3 l-5 3 M413 38 l-5 -3 m5 3 l-5 3 M530 38 l-5 -3 m5 3 l-5 3"/>
+                </g>
+                <g font-family="IBM Plex Mono, monospace" font-size="10" fill="#B8B8B5">
+                  <text x="11" y="41">тайлы 1 м</text><text x="150" y="41">mesher</text><text x="289" y="41">AO + шейдер</text><text x="426" y="41">пост</text><text x="542" y="41">кадр</text>
+                </g>
+              </svg>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Greedy meshing + AO</h3>
+              <p class="pillar-desc">Воркеры объединяют соседние грани в большие квады и запекают затенение углов прямо в вершины — дёшево и красиво.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Материалы</h3>
+              <p class="pillar-desc">17 базовых плюс отдельные ID для кранов, витрин и стекла. Каждый материал задаёт свой узор, блеск и ночную эмиссию.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Тени</h3>
+              <p class="pillar-desc">Неподвижный город рисует карту 8192² и обновляет её только при смене света; машины и люди отбрасывают тени во вторую карту.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Глубина и свет</h3>
+              <p class="pillar-desc">Tilt-shift размывает по расстоянию от точки фокуса, а не полосами экрана: город читается как диорама, но фасад в фокусе остаётся резким.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Очередь загрузки</h3>
+              <p class="pillar-desc">Сначала рельеф, затем здания-ориентиры, после — всё попавшее в кадр и ближайшее к камере. Листва идёт отдельным слоем, поэтому парки появляются поверх готовых улиц.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Память воркеров</h3>
+              <p class="pillar-desc">Лишние воркеры завершаются через 20 секунд простоя — каждый держит около 35 МБ. Один остаётся тёплым, чтобы первые тайлы мешились без задержки.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Счётчик кадра</h3>
+              <p class="pillar-desc">В углу экрана — FPS и число треугольников вместе с картами теней. Ползунок качества меняет размер внутреннего кадра на лету, без перезагрузки сцены.</p>
+            </div>
+            <div class="pillar-row reveal-item">
+              <h3 class="pillar-title">Погода как слой</h3>
+              <p class="pillar-desc">Снег, дождь и сезонная листва живут отдельно от статичной геометрии: смена сезона или погоды не перестраивает тайлы.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="section-divider"></div>
+    <footer class="site-footer">
+      <div class="footer-left">
+        <span class="footer-wordmark">Новосибирск</span>
+        <span class="footer-copy">Воксельная карта центра · на основе данных © OpenStreetMap</span>
+      </div>
+      <div class="footer-right">
+        <a href="#top" class="footer-link">Наверх</a>
+        <a href="#pipeline" class="footer-link">Генерация</a>
+        <a href="#buildings" class="footer-link">Здания</a>
+        <a href="#presets" class="footer-link">Пресеты</a>
+      </div>
+    </footer>
+    <script>
+      (function () {
+        'use strict';
+        // Sticky header and active nav
+        var header = document.getElementById('site-header');
+        var spacer = document.getElementById('header-spacer');
+        var navLinks = document.querySelectorAll('.nav-link');
+        function onScrollHeader() {
+          var sticky = window.scrollY > 120;
+          header.classList.toggle('is-sticky', sticky);
+          spacer.classList.toggle('is-active', sticky);
+        }
+        window.addEventListener('scroll', onScrollHeader, { passive: true });
+        onScrollHeader();
+        if ('IntersectionObserver' in window) {
+          var map = [
+            { id: 'top', el: document.querySelector('.hero') },
+            { id: 'pipeline', el: document.getElementById('pipeline') },
+            { id: 'buildings', el: document.getElementById('buildings') },
+            { id: 'presets', el: document.getElementById('presets') },
+            { id: 'render', el: document.getElementById('render') }
+          ];
+          var navObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                var match = map.find(function (s) { return s.el === entry.target; });
+                if (match) navLinks.forEach(function (l) { l.classList.toggle('is-active', l.getAttribute('data-nav') === match.id); });
+              }
+            });
+          }, { threshold: 0.25 });
+          map.forEach(function (s) { if (s.el) navObserver.observe(s.el); });
+        }
+        // Reveal on scroll
+        var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var revealItems = document.querySelectorAll('.reveal-item');
+        if (!prefersReduced && 'IntersectionObserver' in window) {
+          revealItems.forEach(function (i) { i.classList.add('will-reveal'); });
+          var ro = new IntersectionObserver(function (entries, obs) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) { entry.target.classList.add('is-revealed'); obs.unobserve(entry.target); }
+            });
+          }, { threshold: 0.12 });
+          revealItems.forEach(function (i) { ro.observe(i); });
+        }
+        // Emblem caption
+        var emblemBtn = document.getElementById('hero-emblem-btn');
+        var caption = document.getElementById('hero-caption');
+        function closeCaption() { caption.classList.remove('is-open'); emblemBtn.setAttribute('aria-expanded', 'false'); }
+        emblemBtn.addEventListener('click', function () {
+          var open = caption.classList.toggle('is-open');
+          emblemBtn.setAttribute('aria-expanded', String(open));
+        });
+        document.getElementById('hero-caption-close').addEventListener('click', closeCaption);
+        // Expandable drawers
+        [['about-more', 'about-drawer'], ['nights-more', 'nights-drawer'], ['render-more', 'render-drawer']].forEach(function (pair) {
+          var btn = document.getElementById(pair[0]), drawer = document.getElementById(pair[1]);
+          btn.addEventListener('click', function () {
+            var open = drawer.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', String(open));
+            btn.textContent = open ? 'СВЕРНУТЬ' : 'ПОДРОБНЕЕ';
+          });
+        });
+        document.querySelectorAll('.paper-item').forEach(function (item) {
+          function toggle() {
+            var open = item.classList.toggle('is-open');
+            item.setAttribute('aria-expanded', String(open));
+          }
+          item.addEventListener('click', toggle);
+          item.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
